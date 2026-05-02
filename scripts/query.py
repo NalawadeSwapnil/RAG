@@ -2,9 +2,9 @@
 Interactive query — ask questions against the built index.
 
 Usage:
-    python scripts/query.py                        # uses Ollama/LLaMA3
-    python scripts/query.py --backend openai       # uses OpenAI GPT
-    python scripts/query.py --search-only          # just show chunks, no LLM
+    python scripts/query.py                       # uses Ollama (local, no key needed)
+    python scripts/query.py --backend groq        # uses Groq cloud API (free key)
+    python scripts/query.py --search-only         # just show chunks, no LLM
 """
 
 import argparse
@@ -18,7 +18,7 @@ from src.chunking.chunker import load_chunks
 from src.embeddings.embedder import load_model, load_embeddings
 from src.indexing.faiss_index import load_index
 from src.retrieval.searcher import search_faiss, print_results
-from src.retrieval.llm_responder import ask_ollama, ask_openai
+from src.retrieval.llm_responder import ask_ollama, ask_groq
 
 
 def main(backend: str, search_only: bool) -> None:
@@ -49,8 +49,8 @@ def main(backend: str, search_only: bool) -> None:
         # Generate LLM answer
         print("\nGenerating answer...")
         try:
-            if backend == "openai":
-                answer = ask_openai(question, top_chunks, model=config.OPENAI_MODEL)
+            if backend == "groq":
+                answer = ask_groq(question, top_chunks, model=config.GROQ_MODEL)
             else:
                 answer = ask_ollama(question, top_chunks, model=config.OLLAMA_MODEL)
         except Exception as e:
@@ -66,7 +66,7 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description="Query the RAG system")
     parser.add_argument(
         "--backend",
-        choices=["ollama", "openai"],
+        choices=["ollama", "groq"],
         default="ollama",
         help="LLM backend to use for answering",
     )

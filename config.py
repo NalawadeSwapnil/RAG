@@ -27,9 +27,10 @@ EMBEDDING_MODEL = "all-MiniLM-L6-v2"
 # Retrieval
 TOP_K = 3
 
-# LLM (Ollama local)
-OLLAMA_MODEL = "llama3"
+# LLM — Ollama (local, no API key needed)
+OLLAMA_MODEL = "llama3"          # or mistral, phi3, gemma2 etc.
 
-# OpenAI (optional — for GPT-based answers)
-OPENAI_API_KEY = os.getenv("OPENAI_API_KEY")
-OPENAI_MODEL = "gpt-3.5-turbo"
+# LLM — Groq (free cloud API, faster than local)
+# Get a free key at: https://console.groq.com
+GROQ_API_KEY = os.getenv("GROQ_API_KEY")
+GROQ_MODEL = "llama3-8b-8192"   # fast + free; alternatives: mixtral-8x7b-32768, gemma2-9b-it
