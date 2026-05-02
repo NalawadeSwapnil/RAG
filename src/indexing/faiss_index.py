@@ -18,7 +18,7 @@ def save_index(index: faiss.IndexFlatL2, output_path: str | Path) -> None:
     output_path = Path(output_path)
     output_path.parent.mkdir(parents=True, exist_ok=True)
     faiss.write_index(index, str(output_path))
-    print(f"[faiss_index] Saved index → {output_path}")
+    print(f"[faiss_index] Saved index -> {output_path}")
 
 
 def load_index(path: str | Path) -> faiss.IndexFlatL2:

@@ -31,8 +31,9 @@ data/raw/*.pdf
 !data/processed/.gitkeep
 !data/raw/.gitkeep
 
-# VS Code
-.vscode/
+# VS Code — track shared settings, ignore personal/local overrides
+.vscode/*
+!.vscode/settings.json
 
 # OS
 .DS_Store

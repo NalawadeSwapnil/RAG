@@ -49,7 +49,7 @@ def ask_claude(question: str, context_chunks: list[str], model: str = "claude-ha
 
     Setup (one-time):
       1. pip install anthropic
-      2. Sign up at https://console.anthropic.com → create an API key (free tier available)
+      2. Sign up at https://console.anthropic.com -- create an API key (free tier available)
       3. Add  ANTHROPIC_API_KEY=your-key  to your .env file
 
     Model options (set CLAUDE_MODEL in config.py):

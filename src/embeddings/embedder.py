@@ -21,7 +21,7 @@ def save_embeddings(embeddings: np.ndarray, output_path: str | Path) -> None:
     output_path = Path(output_path)
     output_path.parent.mkdir(parents=True, exist_ok=True)
     np.save(str(output_path), embeddings)
-    print(f"[embedder] Saved embeddings {embeddings.shape} → {output_path}")
+    print(f"[embedder] Saved embeddings {embeddings.shape} -> {output_path}")
 
 
 def load_embeddings(path: str | Path) -> np.ndarray:

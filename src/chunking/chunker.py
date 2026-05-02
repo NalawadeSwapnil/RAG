@@ -25,7 +25,7 @@ def save_chunks(chunks: list[str], output_path: str | Path) -> None:
     output_path.parent.mkdir(parents=True, exist_ok=True)
     with output_path.open("w", encoding="utf-8") as f:
         json.dump(chunks, f, indent=2)
-    print(f"[chunker] Saved {len(chunks)} chunks → {output_path}")
+    print(f"[chunker] Saved {len(chunks)} chunks -> {output_path}")
 
 
 def load_chunks(path: str | Path) -> list[str]:
