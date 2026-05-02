@@ -2,9 +2,9 @@
 Interactive query — ask questions against the built index.
 
 Usage:
-    python scripts/query.py                       # uses Ollama (local, no key needed)
-    python scripts/query.py --backend groq        # uses Groq cloud API (free key)
-    python scripts/query.py --search-only         # just show chunks, no LLM
+    python scripts/query.py                        # uses Ollama (local, no key needed)
+    python scripts/query.py --backend claude       # uses Claude API (Anthropic)
+    python scripts/query.py --search-only          # just show chunks, no LLM
 """
 
 import argparse
@@ -18,7 +18,7 @@ from src.chunking.chunker import load_chunks
 from src.embeddings.embedder import load_model, load_embeddings
 from src.indexing.faiss_index import load_index
 from src.retrieval.searcher import search_faiss, print_results
-from src.retrieval.llm_responder import ask_ollama, ask_groq
+from src.retrieval.llm_responder import ask_ollama, ask_claude
 
 
 def main(backend: str, search_only: bool) -> None:
@@ -47,27 +47,29 @@ def main(backend: str, search_only: bool) -> None:
             continue
 
         # Generate LLM answer
-        print("\nGenerating answer...")
+        print("\nGenerating answer...\n")
         try:
-            if backend == "groq":
-                answer = ask_groq(question, top_chunks, model=config.GROQ_MODEL)
+            if backend == "claude":
+                # ask_claude streams tokens live — answer is printed inside the function
+                ask_claude(question, top_chunks, model=config.CLAUDE_MODEL)
             else:
                 answer = ask_ollama(question, top_chunks, model=config.OLLAMA_MODEL)
+                print(f"Answer:\n{answer}")
         except Exception as e:
-            print(f"[LLM error] {e}")
+            print(f"\n[LLM error] {e}")
             print("Falling back to raw chunk results:")
             print_results(results, label="L2 dist")
             continue
 
-        print(f"\nAnswer:\n{answer}\n")
+        print()
 
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description="Query the RAG system")
     parser.add_argument(
         "--backend",
-        choices=["ollama", "groq"],
-        default="ollama",
+        choices=["ollama", "claude"],
+        default="claude",           # Claude is now the default cloud backend
         help="LLM backend to use for answering",
     )
     parser.add_argument(

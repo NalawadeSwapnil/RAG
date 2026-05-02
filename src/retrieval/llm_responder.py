@@ -2,7 +2,7 @@
 
 Two backends are available:
   - ollama  : runs a model locally (no internet, no API key required)
-  - groq    : free cloud API — get a key at https://console.groq.com
+  - claude  : Anthropic's Claude API — get a key at https://console.anthropic.com
 """
 
 import subprocess
@@ -39,41 +39,65 @@ def ask_ollama(question: str, context_chunks: list[str], model: str = "llama3") 
     return result.stdout.strip()
 
 
-# ---------- Groq (free cloud API — fast, no billing setup) ----------
+# ---------- Claude via Anthropic API ----------
 
-def ask_groq(question: str, context_chunks: list[str], model: str = "llama3-8b-8192") -> str:
+def ask_claude(question: str, context_chunks: list[str], model: str = "claude-haiku-4-5") -> str:
     """
-    Requires a free Groq API key:
-      1. Sign up at https://console.groq.com
-      2. Create an API key (free, no credit card)
-      3. Add  GROQ_API_KEY=your-key  to your .env file
+    Uses Claude through the official Anthropic SDK with:
+      - Streaming  : tokens appear live in the terminal as Claude types
+      - Prompt caching : the system prompt is cached to reduce cost on repeated queries
 
-    Recommended free models:
-      llama3-8b-8192      — fast, lightweight
-      llama3-70b-8192     — smarter, still free
-      mixtral-8x7b-32768  — great for long contexts
-      gemma2-9b-it        — Google's Gemma 2
+    Setup (one-time):
+      1. pip install anthropic
+      2. Sign up at https://console.anthropic.com → create an API key (free tier available)
+      3. Add  ANTHROPIC_API_KEY=your-key  to your .env file
+
+    Model options (set CLAUDE_MODEL in config.py):
+      claude-haiku-4-5    — fastest & cheapest, great for Q&A  (default)
+      claude-sonnet-4-6   — smarter, still fast
+      claude-opus-4-7     — most capable, use for complex questions
     """
     try:
-        from groq import Groq
+        from anthropic import Anthropic
     except ImportError:
-        raise ImportError("Run:  pip install groq")
+        raise ImportError("Run:  pip install anthropic")
 
-    api_key = os.getenv("GROQ_API_KEY")
+    api_key = os.getenv("ANTHROPIC_API_KEY")
     if not api_key:
         raise EnvironmentError(
-            "GROQ_API_KEY not set.\n"
-            "Get a free key at https://console.groq.com, then add it to your .env file."
+            "ANTHROPIC_API_KEY not set.\n"
+            "  1. Sign up at https://console.anthropic.com\n"
+            "  2. Create an API key\n"
+            "  3. Add  ANTHROPIC_API_KEY=your-key  to your .env file"
         )
 
-    client = Groq(api_key=api_key)
+    client = Anthropic(api_key=api_key)
     context = "\n\n".join(context_chunks)
 
-    response = client.chat.completions.create(
+    # Stream the response so tokens appear live in the terminal.
+    # The system prompt has cache_control so it is cached after the first
+    # request — subsequent queries pay ~10% of the normal cost for that prefix.
+    collected = []
+    with client.messages.stream(
         model=model,
-        messages=[
-            {"role": "system", "content": SYSTEM_PROMPT},
-            {"role": "user", "content": f"Context:\n{context}\n\nQuestion:\n{question}"},
+        max_tokens=1024,
+        system=[
+            {
+                "type": "text",
+                "text": SYSTEM_PROMPT,
+                "cache_control": {"type": "ephemeral"},  # cache stable prefix
+            }
         ],
-    )
-    return response.choices[0].message.content.strip()
+        messages=[
+            {
+                "role": "user",
+                "content": f"Context:\n{context}\n\nQuestion:\n{question}",
+            }
+        ],
+    ) as stream:
+        for token in stream.text_stream:
+            print(token, end="", flush=True)
+            collected.append(token)
+
+    print()  # newline after the streamed answer
+    return "".join(collected)
