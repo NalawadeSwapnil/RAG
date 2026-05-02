@@ -1,104 +1,190 @@
-# RAG — Retrieval-Augmented Generation for University Handbooks
+# RAG — Handbook Question Answering System
 
-Ask natural-language questions against any PDF using local embeddings (SentenceTransformers + FAISS) and an LLM backend (Claude API **or** Ollama locally).
+Ask questions about any university PDF handbook in plain English.  
+Uses **SentenceTransformers + FAISS** for retrieval and **Claude (Anthropic)** for answers.
+
+---
+
+## How it works
+
+```
+Your PDF  →  Extract text  →  Clean  →  Chunk  →  Embed  →  FAISS Index
+                                                                   ↓
+Your question  →  Embed question  →  Search index  →  Top chunks  →  Claude  →  Answer
+```
+
+---
 
 ## Project structure
 
 ```
 RAG/
-├── config.py                  # Central settings (paths, model names, chunk sizes)
+├── .env                        ← your API key lives here (never shared)
+├── .env.example                ← template showing what .env should look like
+├── config.py                   ← all settings in one place
 ├── requirements.txt
-├── .env.example               # Copy to .env and add your Anthropic API key
 │
 ├── data/
-│   ├── raw/                   # Place your PDF files here
-│   └── processed/             # Auto-generated — text, chunks, embeddings, index
+│   ├── raw/                    ← put your PDF files here
+│   └── processed/              ← auto-generated (chunks, embeddings, index)
 │
 ├── src/
 │   ├── ingestion/
-│   │   ├── pdf_extractor.py   # Step 1: PDF → raw text
-│   │   └── text_cleaner.py    # Step 2: Clean & normalise text
+│   │   ├── pdf_extractor.py    ── Step 1 : PDF  -> plain text
+│   │   └── text_cleaner.py     ── Step 2 : remove noise / normalise
 │   ├── chunking/
-│   │   └── chunker.py         # Step 3: Split text into overlapping chunks
+│   │   └── chunker.py          ── Step 3 : split text into overlapping chunks
 │   ├── embeddings/
-│   │   └── embedder.py        # Step 4: Generate sentence embeddings
+│   │   └── embedder.py         ── Step 4 : turn chunks into vectors
 │   ├── indexing/
-│   │   └── faiss_index.py     # Step 5: Build and persist FAISS index
+│   │   └── faiss_index.py      ── Step 5 : build & save FAISS index
 │   └── retrieval/
-│       ├── searcher.py        # Step 6: Query the index (FAISS / cosine)
-│       └── llm_responder.py   # Step 7: Generate answer via Claude or Ollama
+│       ├── searcher.py         ── Step 6 : find the most relevant chunks
+│       └── llm_responder.py    ── Step 7 : send chunks + question to Claude
 │
-├── scripts/
-│   ├── build_index.py         # Run once to process PDF and build the index
-│   └── query.py               # Interactive CLI to ask questions
-│
-└── notebooks/
-    └── RAG_exploration.ipynb  # Original exploratory notebook
+└── scripts/
+    ├── build_index.py          ← run once per PDF to build the index
+    └── query.py                ← run to ask questions
 ```
 
-## LLM backends
+---
 
-| Backend | Cost | Setup | Highlights |
-|---|---|---|---|
-| **Claude** (default) | Free tier available | API key from console.anthropic.com | Streams live, prompt caching, best answers |
-| **Ollama** | Free | Install app + pull model | Works offline, no API key |
+## Step-by-step setup
 
-### Option A — Claude via Anthropic API (recommended)
+### Step 1 — Open the project in VS Code
 
-```bash
-# 1. Sign up at https://console.anthropic.com  (free tier available)
-# 2. Create an API key — no credit card required for the free tier
-# 3. Add it to your .env file:
-cp .env.example .env
-# Edit .env: ANTHROPIC_API_KEY=your-key-here
+1. Open **VS Code**
+2. Go to **File → Open Folder**
+3. Select the `RAG` folder
+4. VS Code will automatically use the `.venv` virtual environment
 
-pip install anthropic
-```
+---
 
-Claude **streams** its answer token-by-token so you see it typing in real time. The system prompt is **automatically cached** after the first query, so repeat questions cost ~90% less.
+### Step 2 — Install dependencies
 
-### Option B — Ollama (local, no internet needed)
+Open the **integrated terminal** in VS Code (`Ctrl + `` ` ``) and run:
 
 ```bash
-# Install from https://ollama.com, then pull a model:
-ollama pull llama3        # best quality
-ollama pull phi3          # smaller & faster
-ollama pull gemma2:2b     # lightest option
-```
-
-## Quick start
-
-```bash
-# 1. Install dependencies
 pip install -r requirements.txt
-
-# 2. Place your PDF in data/raw/
-cp path/to/your-handbook.pdf data/raw/
-
-# 3. Build the index (run once per PDF)
-python scripts/build_index.py --pdf data/raw/ug-handbook.pdf
-
-# 4. Ask questions
-python scripts/query.py                    # Claude (default)
-python scripts/query.py --backend ollama   # Ollama local
-python scripts/query.py --search-only      # Raw chunks only, no LLM
 ```
 
-## Configuration
+> If packages are already installed you will see "Requirement already satisfied" — that is fine.
 
-All tunable settings live in [`config.py`](config.py):
+---
 
-| Setting | Default | Description |
-|---|---|---|
-| `CHUNK_SIZE` | 1000 | Words per chunk |
-| `CHUNK_OVERLAP` | 100 | Overlap between consecutive chunks |
-| `EMBEDDING_MODEL` | `all-MiniLM-L6-v2` | SentenceTransformer model |
-| `TOP_K` | 3 | Number of chunks to retrieve |
-| `CLAUDE_MODEL` | `claude-haiku-4-5` | Fast & cheap for Q&A; upgrade to `claude-sonnet-4-6` or `claude-opus-4-7` for harder questions |
-| `OLLAMA_MODEL` | `llama3` | Local model name |
+### Step 3 — Add your Anthropic API key
 
-## Requirements
+1. In the VS Code Explorer, open the file called **`.env`**
+2. It should look like this — make sure it says `ANTHROPIC_API_KEY`:
 
-- Python 3.10+
-- For Claude: free API key from [console.anthropic.com](https://console.anthropic.com) added to `.env`
-- For Ollama: [Ollama](https://ollama.com/) installed with at least one model pulled
+```
+ANTHROPIC_API_KEY=sk-ant-...your key here...
+```
+
+> **Where to get a key:** go to [console.anthropic.com](https://console.anthropic.com) → sign up → API Keys → Create Key.  
+> Never share this file or commit it to GitHub — it is already listed in `.gitignore`.
+
+---
+
+### Step 4 — Add your PDF
+
+Copy your handbook PDF into the `data/raw/` folder.  
+The `ug-handbook.pdf` is already there from a previous step.
+
+```
+data/
+└── raw/
+    └── ug-handbook.pdf   ← already here
+```
+
+To use a different PDF, just copy it into `data/raw/`.
+
+---
+
+### Step 5 — Build the index
+
+Run this **once** per PDF (or whenever you change the PDF):
+
+```bash
+python scripts/build_index.py --pdf data/raw/ug-handbook.pdf
+```
+
+You will see output like this:
+
+```
+--- Step 1: Extracting text from PDF ---
+[pdf_extractor] Saved extracted text -> data/processed/handbook_clean.txt
+
+--- Step 2: Cleaning text ---
+Text length after cleaning: 19514 words
+
+--- Step 3: Chunking text ---
+[chunker] Saved 22 chunks -> data/processed/chunks.json
+
+--- Step 4: Generating embeddings ---
+[embedder] Generating embeddings for 22 chunks...
+
+--- Step 5: Building FAISS index ---
+[faiss_index] Built index with 22 vectors (dim=384)
+
+Build complete. Run scripts/query.py to ask questions.
+```
+
+> ✅ The `ug-handbook.pdf` index is **already built** — you can skip to Step 6.
+
+---
+
+### Step 6 — Ask questions
+
+```bash
+python scripts/query.py
+```
+
+Type any question and press Enter. Claude will answer based on the handbook content.
+
+**Example questions to try:**
+```
+Your question: How are modules assessed?
+Your question: What is the appeals process?
+Your question: How do I contact my personal tutor?
+Your question: What are the term dates?
+```
+
+Type `quit` to exit.
+
+---
+
+## Switching to a different PDF
+
+```bash
+# 1. Copy your new PDF into data/raw/
+# 2. Build a new index for it
+python scripts/build_index.py --pdf data/raw/your-new-file.pdf
+
+# 3. Ask questions as normal
+python scripts/query.py
+```
+
+---
+
+## Changing the Claude model
+
+Open `config.py` and change the `CLAUDE_MODEL` line:
+
+```python
+CLAUDE_MODEL = "claude-haiku-4-5"    # fast and cheap (default)
+CLAUDE_MODEL = "claude-sonnet-4-6"   # smarter, still fast
+CLAUDE_MODEL = "claude-opus-4-7"     # most capable
+```
+
+---
+
+## Troubleshooting
+
+| Problem | Fix |
+|---|---|
+| `ANTHROPIC_API_KEY not set` | Check your `.env` file — variable must be named exactly `ANTHROPIC_API_KEY` |
+| `PDF not found` | Make sure the PDF is inside `data/raw/` and the filename matches |
+| `No module named 'anthropic'` | Run `pip install -r requirements.txt` |
+| `FileNotFoundError: chunks.json` | Run `build_index.py` first before running `query.py` |
+| Answers seem wrong | Run `query.py --search-only` to see which chunks were retrieved |
