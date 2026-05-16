@@ -16,16 +16,22 @@ venv/
 .venv/
 env/
 
-# Jupyter
+# Jupyter notebooks (original prototype — not part of the package)
+*.ipynb
 .ipynb_checkpoints/
 *.ipynb_checkpoints
 
+# PDF files anywhere in the project (large, university-owned)
+*.pdf
+
 # Data & model outputs (large files — don't commit)
 data/processed/
-data/raw/*.pdf
 *.npy
 *.index
 *.pkl
+
+# Claude Code local settings
+.claude/
 
 # Keep placeholder files
 !data/processed/.gitkeep
