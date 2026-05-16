@@ -2,7 +2,8 @@
 Interactive query — ask questions against the built index.
 
 Usage:
-    python scripts/query.py                        # uses Ollama (local, no key needed)
+    python scripts/query.py                        # uses Groq (free cloud, recommended)
+    python scripts/query.py --backend ollama       # uses Ollama (local, no key needed)
     python scripts/query.py --backend claude       # uses Claude API (Anthropic)
     python scripts/query.py --search-only          # just show chunks, no LLM
 """
@@ -18,7 +19,7 @@ from src.chunking.chunker import load_chunks
 from src.embeddings.embedder import load_model, load_embeddings
 from src.indexing.faiss_index import load_index
 from src.retrieval.searcher import search_faiss, print_results
-from src.retrieval.llm_responder import ask_ollama, ask_claude
+from src.retrieval.llm_responder import ask_ollama, ask_groq, ask_claude
 
 
 def main(backend: str, search_only: bool) -> None:
@@ -49,7 +50,10 @@ def main(backend: str, search_only: bool) -> None:
         # Generate LLM answer
         print("\nGenerating answer...\n")
         try:
-            if backend == "claude":
+            if backend == "groq":
+                # ask_groq streams tokens live — answer is printed inside the function
+                ask_groq(question, top_chunks, model=config.GROQ_MODEL)
+            elif backend == "claude":
                 # ask_claude streams tokens live — answer is printed inside the function
                 ask_claude(question, top_chunks, model=config.CLAUDE_MODEL)
             else:
@@ -68,8 +72,8 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description="Query the RAG system")
     parser.add_argument(
         "--backend",
-        choices=["ollama", "claude"],
-        default="claude",           # Claude is now the default cloud backend
+        choices=["groq", "ollama", "claude"],
+        default="groq",             # Groq is the default — free, fast, no GPU needed
         help="LLM backend to use for answering",
     )
     parser.add_argument(

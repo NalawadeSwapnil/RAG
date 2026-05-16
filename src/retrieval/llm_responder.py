@@ -1,7 +1,8 @@
 """Step 7 — Generate a grounded answer from retrieved chunks using an LLM.
 
-Two backends are available:
+Three backends are available:
   - ollama  : runs a model locally (no internet, no API key required)
+  - groq    : Groq cloud API — free tier, very fast (https://console.groq.com)
   - claude  : Anthropic's Claude API — get a key at https://console.anthropic.com
 """
 
@@ -37,6 +38,62 @@ def ask_ollama(question: str, context_chunks: list[str], model: str = "llama3") 
     if result.returncode != 0:
         raise RuntimeError(f"Ollama error: {result.stderr}")
     return result.stdout.strip()
+
+
+# ---------- Groq (free cloud API — fast, no GPU needed) ----------
+
+def ask_groq(question: str, context_chunks: list[str], model: str = "llama3-8b-8192") -> str:
+    """
+    Uses Groq's free cloud API — no GPU, no local storage, near-instant responses.
+
+    Setup (one-time):
+      1. pip install groq
+      2. Sign up at https://console.groq.com — create a free API key
+      3. Add  GROQ_API_KEY=your-key  to your .env file
+
+    Model options (set GROQ_MODEL in config.py):
+      llama3-8b-8192      — fastest, great for Q&A  (default)
+      llama3-70b-8192     — smarter, still free
+      mixtral-8x7b-32768  — longer context window
+    """
+    try:
+        from groq import Groq
+    except ImportError:
+        raise ImportError("Run:  pip install groq")
+
+    api_key = os.getenv("GROQ_API_KEY")
+    if not api_key:
+        raise EnvironmentError(
+            "GROQ_API_KEY not set.\n"
+            "  1. Sign up at https://console.groq.com\n"
+            "  2. Create a free API key\n"
+            "  3. Add  GROQ_API_KEY=your-key  to your .env file"
+        )
+
+    import httpx
+    # verify=False bypasses the Windows SSL certificate issue
+    http_client = httpx.Client(verify=False)
+    client = Groq(api_key=api_key, http_client=http_client)
+    context = "\n\n".join(context_chunks)
+
+    # Stream tokens live to the terminal
+    collected = []
+    stream = client.chat.completions.create(
+        model=model,
+        messages=[
+            {"role": "system", "content": SYSTEM_PROMPT},
+            {"role": "user", "content": f"Context:\n{context}\n\nQuestion:\n{question}"},
+        ],
+        max_tokens=1024,
+        stream=True,
+    )
+    for chunk in stream:
+        token = chunk.choices[0].delta.content or ""
+        print(token, end="", flush=True)
+        collected.append(token)
+
+    print()  # newline after streamed answer
+    return "".join(collected)
 
 
 # ---------- Claude via Anthropic API ----------

@@ -30,6 +30,13 @@ TOP_K = 3
 # LLM — Ollama (local, no API key needed)
 OLLAMA_MODEL = "llama3"          # or mistral, phi3, gemma2 etc.
 
+# LLM — Groq (free cloud API, very fast)
+# Get a free key at: https://console.groq.com
+GROQ_API_KEY = os.getenv("GROQ_API_KEY")
+GROQ_MODEL = "llama-3.1-8b-instant"   # fast & free; upgrade options:
+                                       #   "llama-3.3-70b-versatile"  -- smarter, still free
+                                       #   "gemma2-9b-it"             -- Google's Gemma model
+
 # LLM — Claude via Anthropic API
 # Get a free-tier key at: https://console.anthropic.com
 ANTHROPIC_API_KEY = os.getenv("ANTHROPIC_API_KEY")
